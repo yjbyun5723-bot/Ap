@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POLICE.NET 경찰인사행정통합포털시스템</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Gulim', 'Dotum', 'Malgun Gothic', sans-serif;
+            font-size: 12px; color: #222;
+            background: linear-gradient(180deg, #0d2347 0%, #193d75 55%, #0f2952 100%);
+            min-height: 100vh; line-height: 1.45;
+        }
+        a { color: #003399; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        .top-header-bar { background: linear-gradient(180deg, #091d42 0%, #06142e 100%); border-bottom: 3px solid #e5b80b; color: #fff; }
+        .top-header-inner { max-width: 1220px; margin: 0 auto; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+        .brand-wrap { display: flex; align-items: center; gap: 10px; }
+        .brand-emblem { width: 38px; height: 38px; background: #fff; color: #091d42; border: 2px solid #e5b80b; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 13px; }
+        .brand-title { font-size: 17px; font-weight: bold; }
+        .brand-sub { font-size: 10px; color: #b8cceb; }
+        .header-util { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; color: #d9e6f7; }
+        .header-util a { color: #ffeb99; }
+
+        .auth-pill { display: inline-block; padding: 2px 7px; font-size: 10px; font-weight: bold; border: 1px solid rgba(255,255,255,0.35); background: #5c2a2a; color: #ffd7d7; }
+        .auth-pill.ok { background: #14532d; color: #bbf7d0; border-color: #4ade80; }
+
+        .p-input, .p-select, .p-textarea {
+            font-family: inherit; font-size: 11px; padding: 4px 6px;
+            border: 1px solid #8a9bb5; background: #fff; color: #111; border-radius: 0;
+        }
+        .p-textarea { width: 100%; min-height: 68px; resize: vertical; }
+        .p-input:disabled, .p-textarea:disabled, .p-select:disabled { background: #e9edf3; color: #555; cursor: not-allowed; }
+        .p-btn {
+            font-family: inherit; font-size: 11px; font-weight: bold; padding: 4px 9px;
+            border: 1px solid #7f8fa6; background: linear-gradient(180deg, #fff 0%, #e1e6ed 100%);
+            color: #222; cursor: pointer; border-radius: 0; white-space: nowrap;
+        }
+        .p-btn:disabled { cursor: not-allowed; opacity: 0.5; }
+        .p-btn-blue { background: linear-gradient(180deg, #2b63c9 0%, #0d3a8a 100%); border-color: #082966; color: #fff; }
+        .p-btn-red { background: linear-gradient(180deg, #d9534f 0%, #a92824 100%); border-color: #7d1916; color: #fff; }
+        .p-btn-green { background: linear-gradient(180deg, #3aa856 0%, #1f7a38 100%); border-color: #155727; color: #fff; }
+        .p-btn-amber { background: linear-gradient(180deg, #e5a912 0%, #b37d00 100%); border-color: #7a5500; color: #fff; }
+
+        .portal-shell { max-width: 1220px; margin: 14px auto 24px; background: #fff; border: 1px solid #091d42; box-shadow: 0 4px 18px rgba(0,0,0,0.4); }
+        .top-tabs-bar { display: grid; grid-template-columns: repeat(8, 1fr); background: #d8dce3; border-bottom: 2px solid #0d3a8a; }
+        .tab-btn {
+            font-family: inherit; font-size: 12px; font-weight: bold; color: #333;
+            background: linear-gradient(180deg, #eef0f4 0%, #d4d9e2 100%);
+            border: none; border-right: 1px solid #b1b9c7; padding: 11px 4px; cursor: pointer;
+        }
+        .tab-btn.active { background: #fff; color: #003399; border-top: 3px solid #003399; }
+
+        .sub-tabs-bar { display: flex; gap: 4px; margin-bottom: 10px; border-bottom: 1px solid #b5c2d6; padding-bottom: 6px; flex-wrap: wrap; }
+        .sub-tab-btn { font-family: inherit; font-size: 11px; font-weight: bold; padding: 5px 10px; border: 1px solid #9db0cc; background: #eef3f9; color: #0b2452; cursor: pointer; }
+        .sub-tab-btn.active { background: #0b2452; color: #fff; border-color: #091d42; }
+
+        .notice-strip { display: flex; justify-content: space-between; align-items: center; padding: 5px 12px; background: #f5f7fa; border-bottom: 1px solid #cfd6e0; font-size: 11px; gap: 10px; flex-wrap: wrap; }
+        .notice-tag { background: #cc4400; color: #fff; font-weight: bold; padding: 1px 6px; font-size: 10px; margin-right: 5px; }
+
+        #portal-alert-box { display: none; margin: 8px 12px 0; padding: 8px 12px; background: #fff8db; border: 1px solid #e5b80b; color: #4d3b00; font-size: 11px; justify-content: space-between; align-items: center; gap: 8px; }
+
+        .portal-grid { display: grid; grid-template-columns: 190px 1fr 220px; min-height: 560px; }
+        .side-left { background: #f3f5f8; border-right: 1px solid #d0d7e2; padding: 12px 10px; }
+        .side-right { background: #f7f9fc; border-left: 1px solid #d0d7e2; padding: 12px 10px; }
+        .side-box { background: #fff; border: 1px solid #c3ccd9; margin-bottom: 10px; }
+        .side-box-title { background: linear-gradient(180deg, #1b4b9c 0%, #0d3270 100%); color: #fff; font-weight: bold; font-size: 11px; padding: 6px 8px; }
+        .side-menu-list { list-style: none; padding: 6px 8px; }
+        .side-menu-list li { padding: 4px 2px; border-bottom: 1px dotted #d5dce6; font-size: 11px; }
+        .side-menu-list li:last-child { border-bottom: none; }
+        .side-menu-list a { color: #2c3e50; cursor: pointer; display: block; }
+        .side-cta-btn {
+            width: 100%; font-family: inherit; font-size: 11px; font-weight: bold;
+            padding: 8px 6px; border: 1px solid #082966; color: #fff; cursor: pointer;
+            background: linear-gradient(180deg, #2b63c9 0%, #0d3a8a 100%);
+        }
+        .side-cta-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .main-content { padding: 14px 16px; background: #fff; min-width: 0; }
+        .tab-panel { display: none; }
+        .tab-panel.is-active { display: block; }
+        .page-breadcrumb { font-size: 11px; color: #666; margin-bottom: 4px; }
+        .page-title { font-size: 16px; font-weight: bold; color: #0b2452; padding-bottom: 6px; border-bottom: 2px solid #1b4b9c; margin-bottom: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+
+        .mini-stat-row { display: flex; justify-content: space-between; padding: 4px 8px; border-bottom: 1px solid #eef1f5; font-size: 11px; }
+        .mini-stat-row:last-child { border-bottom: none; }
+
+        .org-switcher { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+        .org-wrap { padding: 14px 8px; text-align: center; background: #fbfcfe; border: 1px solid #d6deea; }
+        .org-node { display: inline-block; padding: 7px 14px; color: #fff; font-weight: bold; border: 1px solid #061c42; cursor: pointer; font-size: 11px; min-width: 110px; }
+        .org-node small { display: block; font-weight: normal; font-size: 10px; color: #dce8ff; margin-top: 2px; }
+        .org-lv1 { background: linear-gradient(180deg, #0b2d69 0%, #061b40 100%); border: 2px solid #e5b80b; }
+        .org-lv2 { background: linear-gradient(180deg, #164491 0%, #0b295e 100%); }
+        .org-lv3 { background: linear-gradient(180deg, #5b3a12 0%, #3a2308 100%); }
+        .org-lv4 { background: linear-gradient(180deg, #3b82f6 0%, #1d5ed6 100%); }
+        .org-line-v { width: 2px; height: 14px; background: #8a9bb5; margin: 0 auto; }
+        .org-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding-top: 10px; }
+        .org-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-top: 10px; }
+        .org-col .org-node { width: 100%; min-width: 0; padding: 6px 4px; }
+
+        .filter-bar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; background: #f0f3f8; border: 1px solid #cfd6e0; padding: 6px 8px; margin-bottom: 10px; }
+        .table-scroll { overflow-x: auto; border: 1px solid #b5c2d6; }
+        .portal-table { width: 100%; border-collapse: collapse; font-size: 11px; background: #fff; }
+        .portal-table th { background: linear-gradient(180deg, #e7ecf4 0%, #d4dce8 100%); color: #0b2452; border: 1px solid #c0cbd9; padding: 6px; text-align: center; white-space: nowrap; }
+        .portal-table td { border: 1px solid #dce2ec; padding: 5px 6px; text-align: center; }
+        .portal-table tbody tr:hover { background: #f2f7ff; cursor: pointer; }
+        .portal-table tbody tr.selected-row { background: #dceaff; font-weight: bold; }
+
+        .badge-eu { display: inline-block; padding: 1px 5px; font-size: 10px; font-weight: bold; background: #e0ecff; color: #0b2d69; border: 1px solid #8fb4eb; }
+        .badge-jk { display: inline-block; padding: 1px 5px; font-size: 10px; font-weight: bold; background: #fff0d6; color: #7c3f00; border: 1px solid #e0a96d; }
+        .badge-hold { display: inline-block; padding: 1px 5px; font-size: 10px; font-weight: bold; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+        .badge-cancel { display: inline-block; padding: 1px 5px; font-size: 10px; font-weight: bold; background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; }
+        .badge-ok { display: inline-block; padding: 1px 5px; font-size: 10px; font-weight: bold; background: #dcfce7; color: #166534; border: 1px solid #22c55e; }
+
+        .st-normal { color: #1f7a38; font-weight: bold; }
+        .st-punish { color: #b8211d; font-weight: bold; }
+
+        .detail-card { margin-top: 12px; border: 1px solid #9db0cc; background: #f8fafd; padding: 10px; }
+        .detail-card-head { font-weight: bold; color: #0b2452; border-bottom: 1px solid #cfd8e5; padding-bottom: 5px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+        .action-btn-group { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; align-items: center; }
+
+        .bot-console { background: #0d1117; color: #4ade80; font-family: 'Consolas', 'Courier New', monospace; font-size: 11px; padding: 10px; height: 165px; overflow-y: auto; white-space: pre-wrap; border: 2px inset #666; }
+        .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+        .stat-card { background: #f4f7fc; border: 1px solid #b5c2d6; padding: 10px; text-align: center; }
+        .stat-card .num { font-size: 22px; font-weight: bold; color: #0b2452; margin-top: 4px; }
+
+        .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center; padding: 12px; }
+        .modal-backdrop.open { display: flex; }
+        .modal-box { width: 100%; max-width: 520px; background: #fff; border: 2px solid #0b2452; }
+        .modal-head { background: #0b2452; color: #fff; padding: 8px 12px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+        .modal-body { padding: 12px; display: grid; gap: 8px; }
+        .modal-foot { padding: 8px 12px; background: #f0f3f8; border-top: 1px solid #cfd6e0; display: flex; justify-content: flex-end; gap: 6px; }
+        .portal-footer { background: #e9edf3; border-top: 1px solid #c3ccd9; padding: 10px 14px; text-align: center; font-size: 11px; color: #444; }
+
+        @media (max-width: 980px) {
+            .portal-grid { grid-template-columns: 1fr; }
+            .top-tabs-bar { grid-template-columns: repeat(4, 1fr); }
+            .stat-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <header class="top-header-bar">
+        <div class="top-header-inner">
+            <div class="brand-wrap">
+                <div class="brand-emblem">NET</div>
+                <div>
+                    <div class="brand-title">경 찰 인 사 행 정 통 합 포 털 시 스 템</div>
+                    <div class="brand-sub">POLICE.NET&amp; AUXILIARY POLICE PERSONNEL PORTAL v3.2</div>
+                </div>
+            </div>
+            <div class="header-util">
+                <span id="hdr-auth-pill" class="auth-pill">열람 전용 (미연동)</span>
+                <button type="button" class="p-btn p-btn-blue" onclick="signInWithDiscordOAuth()">디스코드 연동</button>
+                <a href="javascript:void(0)" onclick="disconnectDiscordAuth()">연동해제</a> |
+                <span>DB: <b id="hdr-db-status" style="color:#ffeb99;">SYNCING</b></span> |
+                <span>RT: <b id="hdr-rt-status" style="color:#ffeb99;">INIT</b></span>
+            </div>
+        </div>
+    </header>
+
+    <div class="portal-shell">
+        <nav class="top-tabs-bar" id="top-tabs-nav">
+            <button type="button" class="tab-btn active" data-tab="org">조직도</button>
+            <button type="button" class="tab-btn" data-tab="daily">부대 일일경력</button>
+            <button type="button" class="tab-btn" data-tab="roster">대원 인사관리</button>
+            <button type="button" class="tab-btn" data-tab="leave">휴가/외박/외출</button>
+            <button type="button" class="tab-btn" data-tab="discipline">상벌 및 징계</button>
+            <button type="button" class="tab-btn" data-tab="actions">포상·제재 자동조치부</button>
+            <button type="button" class="tab-btn" data-tab="bot">봇 연동/감사</button>
+            <button type="button" class="tab-btn" data-tab="stats">행정 통계</button>
+        </nav>
+
+        <div class="notice-strip">
+            <div>
+                <span class="notice-tag">안내</span>
+                기수 역할 파싱 기준: <b>836K (행정 877기)</b> · 감사 로그 테이블: <b>audits</b> · 특이사항은 동기화 보호 및 이용 권한 보유자만 열람/수정 가능
+            </div>
+            <div id="notice-auth-state" style="color:#b8211d; font-weight:bold;">현재 모드: 열람 전용</div>
+        </div>
+
+        <div id="portal-alert-box">
+            <span id="portal-alert-text"></span>
+            <button type="button" class="p-btn" onclick="closeAlert()">닫기</button>
+        </div>
+
+        <div class="portal-grid">
+            <aside class="side-left">
+                <div class="side-box">
+                    <div class="side-box-title">부대 바로가기</div>
+                    <ul class="side-menu-list">
+                        <li><a onclick="switchTab('org')">• 통합 조직도</a></li>
+                        <li><a onclick="switchTab('daily')">• 부대 일일경력</a></li>
+                        <li><a onclick="openRosterSubTab('289방범순찰대')">• 289방범순찰대(의경)</a></li>
+                        <li><a onclick="openRosterSubTab('112타격대')">• 112타격대(전경)</a></li>
+                        <li><a onclick="openRosterSubTab('중기서 경비과')">• 중기서 경비과</a></li>
+                        <li><a onclick="openRosterSubTab('미편제 대원 현황')">• 미편제 대원 현황</a></li>
+                        <li><a onclick="switchTab('actions')">• 포상·제재 자동조치부</a></li>
+                    </ul>
+                </div>
+                <button type="button" class="side-cta-btn" data-rbac-write onclick="syncFromBackendApi()">백엔드 원클릭 동기화</button>
+            </aside>
+
+            <main class="main-content">
+                <!-- [1] 조직도 -->
+                <section id="tab-org" class="tab-panel is-active">
+                    <div class="page-breadcrumb">Home &gt; 조직도</div>
+                    <div class="page-title"><span>인천중기경찰서 전투경찰 조직도</span></div>
+                    <div class="org-switcher">
+                        <button type="button" class="p-btn p-btn-blue" onclick="setOrgMode('all')">통합 보기</button>
+                        <button type="button" class="p-btn" onclick="setOrgMode('의경')">289방범순찰대(의경)</button>
+                        <button type="button" class="p-btn" onclick="setOrgMode('전경')">112타격대(전경)</button>
+                    </div>
+                    <div class="org-wrap">
+                        <div><div class="org-node org-lv1" onclick="openRosterSubTab('중기서 경비과','상급지휘권자')">인천중기경찰서장 / 중기서 경비과<small id="org-cnt-gb">0명 (상급지휘권자)</small></div></div>
+                        <div class="org-line-v"></div>
+
+                        <div id="org-eu">
+                            <div class="org-node org-lv2" onclick="openRosterSubTab('289방범순찰대')">289방범순찰대장<small id="org-cnt-eu">0명</small></div>
+                            <div class="org-grid-4">
+                                <div class="org-col"><div class="org-node org-lv4" onclick="openRosterSubTab('289방범순찰대','제1소대')">제1소대<small id="org-cnt-eu-1">0명</small></div></div>
+                                <div class="org-col"><div class="org-node org-lv4" onclick="openRosterSubTab('289방범순찰대','제2소대')">제2소대<small id="org-cnt-eu-2">0명</small></div></div>
+                                <div class="org-col"><div class="org-node org-lv4" onclick="openRosterSubTab('289방범순찰대','제3소대')">제3소대<small id="org-cnt-eu-3">0명</small></div></div>
+                                <div class="org-col"><div class="org-node org-lv4" onclick="openRosterSubTab('289방범순찰대','본부소대')">본부소대<small id="org-cnt-eu-hq">0명</small></div></div>
+                            </div>
+                        </div>
+
+                        <div id="org-div" class="org-line-v"></div>
+
+                        <div id="org-jk">
+                            <div class="org-node org-lv3" onclick="openRosterSubTab('112타격대')">112타격대장<small id="org-cnt-jk">0명</small></div>
+                            <div class="org-grid-3">
+                                <div class="org-col"><div class="org-node org-lv4" onclick="openRosterSubTab('112타격대','1분대')">1분대<small id="org-cnt-jk-1">0명</small></div></div>
+                                <div class="org-col"><div class="org-node org-lv4" onclick="openRosterSubTab('112타격대','2분대')">2분대<small id="org-cnt-jk-2">0명</small></div></div>
+                                <div class="org-col"><div class="org-node org-lv4" onclick="openRosterSubTab('112타격대','3분대')">3분대<small id="org-cnt-jk-3">0명</small></div></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="detail-card">
+                        <div class="detail-card-head"><span>최근 감사/동기화 요약</span></div>
+                        <div id="org-recent-logs" style="font-family:monospace; font-size:11px; white-space:pre-wrap;"></div>
+                    </div>
+                </section>
+
+                <!-- [2] 부대 일일경력 -->
+                <section id="tab-daily" class="tab-panel">
+                    <div class="page-breadcrumb">Home &gt; 부대 일일경력</div>
+                    <div class="page-title"><span>부대 일일경력 (일과 · 근무 · 출동 통합 전파)</span></div>
+                    <div class="filter-bar" style="display:grid; grid-template-columns:115px 125px 1fr 1fr 1fr auto; gap:5px; align-items:end;">
+                        <div><label style="font-size:10px;font-weight:bold;">일자</label><br><input type="date" id="dl-date" class="p-input" style="width:100%;"></div>
+                        <div>
+                            <label style="font-size:10px;font-weight:bold;">부대 구분</label><br>
+                            <select id="dl-scope" class="p-select" style="width:100%;">
+                                <option value="공통">공통</option>
+                                <option value="289방범순찰대">289방범순찰대</option>
+                                <option value="112타격대">112타격대</option>
+                                <option value="중기서 경비과">중기서 경비과</option>
+                            </select>
+                        </div>
+                        <div><label style="font-size:10px;font-weight:bold;">일과 계획</label><br><input id="dl-schedule" class="p-input" style="width:100%;" placeholder="점호·교육·정비"></div>
+                        <div><label style="font-size:10px;font-weight:bold;">근무 편성</label><br><input id="dl-work" class="p-input" style="width:100%;" placeholder="방범지원·초소·대기"></div>
+                        <div><label style="font-size:10px;font-weight:bold;">출동/전달사항</label><br><input id="dl-dispatch" class="p-input" style="width:100%;" placeholder="집회대비·지시사항"></div>
+                        <button type="button" class="p-btn p-btn-blue" data-rbac-write onclick="addDailyLog()">경력 등록</button>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="portal-table">
+                            <thead><tr><th>일자</th><th>부대</th><th>작성자</th><th>일과 계획</th><th>근무 편성</th><th>출동/전달사항</th><th>관리</th></tr></thead>
+                            <tbody id="daily-tbody"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- [3] 대원 인사관리 -->
+                <section id="tab-roster" class="tab-panel">
+                    <div class="page-breadcrumb">Home &gt; 대원 인사관리</div>
+                    <div class="page-title">
+                        <span>대원 인사관리 (디스코드 자동분류 기반)</span>
+                        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                            <button type="button" class="p-btn" onclick="loadFromSupabase()">DB 새로고침</button>
+                            <button type="button" class="p-btn p-btn-green" data-rbac-write onclick="syncFromBackendApi()">백엔드 자동 동기화</button>
+                            <button type="button" class="p-btn p-btn-blue" data-rbac-write onclick="openDiscordSyncModal()">수동 일괄 분류</button>
+                        </div>
+                    </div>
+
+                    <div class="sub-tabs-bar" id="roster-sub-tabs">
+                        <button type="button" class="sub-tab-btn active" data-sub="289방범순찰대">289방범순찰대</button>
+                        <button type="button" class="sub-tab-btn" data-sub="112타격대">112타격대</button>
+                        <button type="button" class="sub-tab-btn" data-sub="중기서 경비과">중기서 경비과</button>
+                        <button type="button" class="sub-tab-btn" data-sub="미편제 대원 현황">미편제 대원 현황</button>
+                    </div>
+
+                    <div class="filter-bar">
+                        <select id="f-squad" class="p-select" onchange="renderRoster()">
+                            <option value="">전체 소대/분대</option>
+                            <option value="제1소대">제1소대</option><option value="제2소대">제2소대</option><option value="제3소대">제3소대</option><option value="본부소대">본부소대</option>
+                            <option value="112타격대">112타격대</option><option value="상급지휘권자">상급지휘권자</option><option value="1분대">1분대</option><option value="2분대">2분대</option><option value="3분대">3분대</option>
+                        </select>
+                        <select id="f-rank" class="p-select" onchange="renderRoster()">
+                            <option value="">전체 계급</option>
+                            <option value="이경">이경</option><option value="일경">일경</option><option value="상경">상경</option><option value="수경">수경</option>
+                            <option value="순경">순경</option><option value="경장">경장</option><option value="경사">경사</option><option value="경위">경위</option><option value="경감">경감</option><option value="경정">경정</option><option value="총경">총경</option>
+                        </select>
+                        <input id="f-search" class="p-input" placeholder="성명/기수/Discord ID 검색" oninput="renderRoster()">
+                    </div>
+
+                    <div class="table-scroll">
+                        <table class="portal-table">
+                            <thead>
+                                <tr>
+                                    <th>구분</th><th>부대</th><th>소대/분대</th><th>기수(행정기수)</th><th>계급</th><th>성명</th><th>상/벌점</th><th>상태</th><th>근신 타이머</th>
+                                </tr>
+                            </thead>
+                            <tbody id="roster-tbody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="detail-card" id="detail-card">
+                        <div class="detail-card-head"><span id="detail-title">대원 인사기록카드</span></div>
+                        <div id="detail-body" style="font-size:11px; color:#555;">대원을 선택하세요.</div>
+                    </div>
+                </section>
+
+                <!-- [4] 휴가/외박/외출 -->
+                <section id="tab-leave" class="tab-panel">
+                    <div class="page-breadcrumb">Home &gt; 휴가/외박/외출</div>
+                    <div class="page-title"><span>휴가 / 외박 / 외출 신청 및 결재</span></div>
+                    <div class="filter-bar" style="display:grid; grid-template-columns:1.4fr 1fr 1fr 1.4fr auto; gap:5px; align-items:end;">
+                        <div><label style="font-size:10px;font-weight:bold;">대상 대원</label><br><select id="l-member" class="p-select" style="width:100%;"></select></div>
+                        <div>
+                            <label style="font-size:10px;font-weight:bold;">구분</label><br>
+                            <select id="l-type" class="p-select" style="width:100%;">
+                                <option value="특별외출">특별외출</option><option value="특별외박">특별외박</option><option value="포상휴가(1박2일)">포상휴가(1박2일)</option>
+                                <option value="정기외박">정기외박</option><option value="정기휴가">정기휴가</option><option value="일반외출">일반외출</option>
+                            </select>
+                        </div>
+                        <div><label style="font-size:10px;font-weight:bold;">기간</label><br><input id="l-period" class="p-input" style="width:100%;" placeholder="예: 1박2일"></div>
+                        <div><label style="font-size:10px;font-weight:bold;">사유</label><br><input id="l-reason" class="p-input" style="width:100%;" placeholder="사유"></div>
+                        <button type="button" class="p-btn p-btn-blue" data-rbac-write onclick="addLeaveRecord()">등록</button>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="portal-table">
+                            <thead><tr><th>문서번호</th><th>대상자</th><th>구분</th><th>기간</th><th>사유</th><th>상태</th><th>처리</th></tr></thead>
+                            <tbody id="leave-tbody"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- [5] 상벌 및 징계 -->
+                <section id="tab-discipline" class="tab-panel">
+                    <div class="page-breadcrumb">Home &gt; 상벌 및 징계</div>
+                    <div class="page-title"><span>상벌점 입력 (누적 자동 포상·제재 발동)</span></div>
+                    <div class="filter-bar" style="display:grid; grid-template-columns:1.4fr 1fr 0.7fr 1.4fr 1fr auto; gap:5px; align-items:end;">
+                        <div><label style="font-size:10px;font-weight:bold;">대상 대원</label><br><select id="d-member" class="p-select" style="width:100%;"></select></div>
+                        <div>
+                            <label style="font-size:10px;font-weight:bold;">구분</label><br>
+                            <select id="d-type" class="p-select" style="width:100%;">
+                                <option value="상점">상점 (+)</option>
+                                <option value="벌점">벌점 (-)</option>
+                            </select>
+                        </div>
+                        <div><label style="font-size:10px;font-weight:bold;">점수</label><br><input type="number" id="d-score" class="p-input" style="width:100%;" min="1" value="10"></div>
+                        <div><label style="font-size:10px;font-weight:bold;">사유</label><br><input id="d-reason" class="p-input" style="width:100%;" placeholder="사유"></div>
+                        <div><label style="font-size:10px;font-weight:bold;">조치</label><br><input id="d-action" class="p-input" style="width:100%;" placeholder="비고"></div>
+                        <button type="button" class="p-btn p-btn-blue" data-rbac-write onclick="addDisciplineRecord()">반영</button>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="portal-table">
+                            <thead><tr><th>일자</th><th>대상자</th><th>구분</th><th>점수</th><th>사유</th><th>비고</th></tr></thead>
+                            <tbody id="disc-tbody"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- [6] 포상·제재 자동조치부 -->
+                <section id="tab-actions" class="tab-panel">
+                    <div class="page-breadcrumb">Home &gt; 포상·제재 자동조치부</div>
+                    <div class="page-title"><span>포상·제재 자동조치부 (누적 지급 · 상쇄 취소 · 보류 · 수동 복권)</span></div>
+                    <div class="table-scroll">
+                        <table class="portal-table">
+                            <thead><tr><th>시각</th><th>대상자</th><th>구분</th><th>조치명</th><th>기준점수</th><th>상태</th><th>처리자</th><th>복권/관리</th></tr></thead>
+                            <tbody id="actions-tbody"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- [7] 봇 연동/감사 -->
+                <section id="tab-bot" class="tab-panel">
+                    <div class="page-breadcrumb">Home &gt; 봇 연동/감사</div>
+                    <div class="page-title"><span>디스코드 봇 콘솔 및 감사 로그 (audits)</span></div>
+                    <div class="filter-bar">
+                        <button type="button" class="p-btn p-btn-green" onclick="testBotHealth()">연결 테스트</button>
+                        <button type="button" class="p-btn p-btn-blue" data-rbac-write onclick="syncFromBackendApi()">전체 멤버 동기화</button>
+                        <button type="button" class="p-btn" onclick="loadFromSupabase()">DB 재동기화</button>
+                        <button type="button" class="p-btn" onclick="subscribeSupabaseRealtime()">Realtime 재구독</button>
+                    </div>
+                    <div class="bot-console" id="bot-console"></div>
+                    <div class="detail-card">
+                        <div class="detail-card-head"><span>감사 로그 (audits · FNV-1a)</span></div>
+                        <div class="table-scroll" style="max-height:220px;">
+                            <table class="portal-table">
+                                <thead><tr><th>시각</th><th>행위자</th><th>액션</th><th>대상</th><th>상태</th><th>사유</th><th>해시</th></tr></thead>
+                                <tbody id="audit-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- [8] 행정 통계 -->
+                <section id="tab-stats" class="tab-panel">
+                    <div class="page-breadcrumb">Home &gt; 행정 통계</div>
+                    <div class="page-title"><span>전투경찰 병력 통계</span></div>
+                    <div class="stat-grid">
+                        <div class="stat-card"><div>총원</div><div class="num" id="st-total">0</div></div>
+                        <div class="stat-card"><div>289방순대(의경)</div><div class="num" id="st-eu" style="color:#0b2d69;">0</div></div>
+                        <div class="stat-card"><div>112타격대(전경)</div><div class="num" id="st-jk" style="color:#7c3f00;">0</div></div>
+                        <div class="stat-card"><div>미편제 대원</div><div class="num" id="st-un" style="color:#b8211d;">0</div></div>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="portal-table">
+                            <thead><tr><th>계급</th><th>289방순대</th><th>112타격대</th><th>중기서 경비과</th><th>합계</th></tr></thead>
+                            <tbody id="stats-rank-tbody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </main>
+
+            <aside class="side-right">
+                <div class="side-box">
+                    <div class="side-box-title">내 연동 상태</div>
+                    <div style="padding:8px; font-size:11px;">
+                        <div>계정: <b id="side-auth-user">미연동</b></div>
+                        <div>권한: <b id="side-auth-role" style="color:#b8211d;">열람 전용</b></div>
+                    </div>
+                </div>
+                <div class="side-box">
+                    <div class="side-box-title">현원 요약</div>
+                    <div class="mini-stat-row"><span>총원</span><b id="mini-total">0명</b></div>
+                    <div class="mini-stat-row"><span>289방순대</span><b id="mini-eu">0명</b></div>
+                    <div class="mini-stat-row"><span>112타격대</span><b id="mini-jk">0명</b></div>
+                    <div class="mini-stat-row"><span>미편제</span><b id="mini-un">0명</b></div>
+                </div>
+            </aside>
+        </div>
+        <footer class="portal-footer">POLICE.NET 인천중기경찰서 전투경찰 통합 인사행정 포털 v3.2</footer>
+    </div>
+
+    <!-- 수동 일괄 분류 모달 -->
+    <div class="modal-backdrop" id="sync-modal">
+        <div class="modal-box">
+            <div class="modal-head">
+                <span>디스코드 멤버 수동 일괄 분류</span>
+                <button type="button" class="p-btn" onclick="closeDiscordSyncModal()">X</button>
+            </div>
+            <div class="modal-body">
+                <div style="font-size:11px; color:#444;">
+                    각 줄 형식: <code>DiscordID | 성명 | 계급역할 | 부대/소대·분대역할 | 기수역할(예: 836K (행정 877기))</code>
+                </div>
+                <textarea id="sync-raw-input" class="p-textarea" style="min-height:130px;" placeholder="123456789012345678 | 홍길동 | 이경 | [ 의무경찰 ] 선봉1소대 | 860K (행정 901기)
+223456789012345678 | 김철수 | 순경 | [ 의무경찰 ] 본부소대 | [ 경찰공무원 ]"></textarea>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="p-btn" onclick="closeDiscordSyncModal()">취소</button>
+                <button type="button" class="p-btn p-btn-blue" onclick="runDiscordAutoClassify()">자동분류 및 반영</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    const KEY = 'POLICE_NET_COMBAT_V32';
+    const RANKS = ['이경', '일경', '상경', '수경', '순경', '경장', '경사', '경위', '경감', '경정', '총경'];
+    const VALID_TABS = ['org', 'daily', 'roster', 'leave', 'discipline', 'actions', 'bot', 'stats'];
+    const FIXED_BOT_CONFIG = Object.freeze({
+        apiBaseUrl: 'https://police-net.onrender.com',
+        guildId: '1581719622661447823',
+        accessRoleName: '경찰인사행정통합포털시스템 이용 권한'
+    });
+    const SUPABASE_URL = 'https://muxvqmqobonyovzcbwwn.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_bpdeB8xLKr7qUSVG0cDTEQ_hGDmX1TY';
+    const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    let db = (() => {
+        try {
+            const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+            return {
+                auth: { linked: false, hasAccess: false, userId: '', username: '', ...(raw?.auth || {}) },
+                members: raw?.members || [],
+                leaves: raw?.leaves || [],
+                discs: raw?.discs || [],
+                actions: raw?.actions || [],
+                dailyLogs: raw?.dailyLogs || [],
+                audits: raw?.audits || [],
+                logs: raw?.logs || ['[SYSTEM] POLICE.NET v3.2 시작']
+            };
+        } catch (_) {
+            return { auth: { linked: false, hasAccess: false, userId: '', username: '' }, members: [], leaves: [], discs: [], actions: [], dailyLogs: [], audits: [], logs: [] };
+        }
+    })();
+
+    let selectedId = null;
+    let activeRosterSub = '289방범순찰대';
+    let realtimeChannel = null;
+
+    const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const todayStr = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`; };
+    const saveDB = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (_) {} };
+    const hasPortalAccess = () => Boolean(db.auth?.linked && db.auth?.hasAccess);
+    const actorLabel = () => db.auth?.linked ? (db.auth.username || db.auth.userId) : '비연동(열람자)';
+
+    function setDbStatus(t, c='#ffeb99') { const el = document.getElementById('hdr-db-status'); if (el) { el.textContent = t; el.style.color = c; } }
+    function setRtStatus(t, c='#ffeb99') { const el = document.getElementById('hdr-rt-status'); if (el) { el.textContent = t; el.style.color = c; } }
+
+    function showPortalAlert(level, title, msg) {
+        const tag = level === 'error' ? 'ERROR' : (level === 'warn' ? 'WARN' : 'OK');
+        pushLog(tag, `${title}: ${msg}`);
+        const box = document.getElementById('portal-alert-box');
+        const txt = document.getElementById('portal-alert-text');
+        if (!box || !txt) return;
+        if (level === 'error') {
+            box.style.background = '#fee2e2'; box.style.borderColor = '#ef4444'; box.style.color = '#7f1d1d';
+        } else if (level === 'warn') {
+            box.style.background = '#fef3c7'; box.style.borderColor = '#f59e0b'; box.style.color = '#78350f';
+        } else {
+            box.style.background = '#dcfce7'; box.style.borderColor = '#22c55e'; box.style.color = '#14532d';
+        }
+        txt.innerHTML = `<b>[${escapeHtml(title)}]</b> ${escapeHtml(msg)}`;
+        box.style.display = 'flex';
+    }
+    const showAlert = (title, msg) => showPortalAlert('warn', title, msg);
+    function closeAlert() { const box = document.getElementById('portal-alert-box'); if (box) box.style.display = 'none'; }
+
+    function parseCohortRole(rawText = '', fullRoleText = '') {
+        const text = String(rawText || '').trim();
+        const combined = `${text} ${String(fullRoleText || '')}`;
+        if (/\[\s*경찰공무원\s*\]|경찰공무원/.test(combined)) {
+            return { cohort: '기간요원', adminCohort: '' };
+        }
+        const kMatch = text.match(/(\d{2,4})\s*K\b/i);
+        const adminMatch = text.match(/행정\s*(\d{2,4})\s*기?/);
+        let cohort = kMatch ? `${kMatch[1]}K` : (text || '미지정');
+        let adminCohort = adminMatch ? `${adminMatch[1]}기` : '';
+        if (kMatch && !adminCohort) {
+            const num = Number(kMatch[1]);
+            if (num >= 800 && num <= 950) adminCohort = `${num + 41}기`;
+        }
+        return { cohort, adminCohort };
+    }
+
+    function normalizeSquadName(roleText = '') {
+        if (/상급지휘권자/.test(roleText)) return '상급지휘권자';
+        if (/본부소대/.test(roleText)) return '본부소대';
+        if (/선봉1소대|제1소대|1소대/.test(roleText)) return '제1소대';
+        if (/특공2소대|제2소대|2소대/.test(roleText)) return '제2소대';
+        if (/제3소대|3소대/.test(roleText)) return '제3소대';
+        const m = roleText.match(/([123]분대)/);
+        if (m) return m[1];
+        return '';
+    }
+
+    function classifyDiscordMember(raw) {
+        const roleText = `${raw.unitRole || ''} ${raw.rankRole || ''} ${raw.cohortRole || ''}`;
+        const rank = RANKS.find(r => roleText.includes(r)) || '이경';
+        const { cohort, adminCohort } = parseCohortRole(raw.cohortRole || '', roleText);
+
+        const hasEuUnit = /\[\s*의\s*무\s*경\s*찰\s*\]|의무경찰|289|방범|방순대/.test(roleText);
+        const hasJkUnit = /\[\s*전\s*투\s*경\s*찰\s*\]|전투경찰|112|타격/.test(roleText);
+        const hasGyeongbi = /중기서\s*경비과|경비과/.test(roleText);
+        const hasSeniorCmd = /상급지휘권자/.test(roleText);
+        const has112Role = /112타격대/.test(roleText);
+
+        if (!hasEuUnit && !hasJkUnit && !hasGyeongbi && !hasSeniorCmd) {
+            return { skip: true, serviceType: '', unit: '제외', squad: '미지정', rank, cohort, adminCohort, assignStatus: '제외' };
+        }
+
+        let serviceType = '의경';
+        let unit = '289방범순찰대';
+        let squad = normalizeSquadName(roleText);
+        let assignStatus = '정상편제';
+
+        if (hasGyeongbi || hasSeniorCmd) {
+            serviceType = '경찰'; unit = '중기서 경비과';
+            squad = hasSeniorCmd ? '상급지휘권자' : (squad || '상급지휘권자');
+            assignStatus = '정상편제';
+        } else if (hasEuUnit && hasJkUnit) {
+            unit = '미편제'; squad = has112Role ? '112타격대' : '미지정'; assignStatus = '중복역할';
+        } else if (hasJkUnit) {
+            serviceType = '전경'; unit = '112타격대';
+            if (has112Role) { squad = '112타격대'; assignStatus = '정상편제'; }
+            else if (!squad) { squad = '미지정'; assignStatus = '미편제'; }
+        } else if (hasEuUnit) {
+            serviceType = '의경'; unit = '289방범순찰대';
+            if (!squad) { squad = '미지정'; assignStatus = '미편제'; }
+        }
+
+        return { skip: false, serviceType, unit, squad, rank, cohort, adminCohort, assignStatus };
+    }
+
+    function fnv1aHash(str) {
+        let h = 0x811c9dc5;
+        for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+        return (h >>> 0).toString(16).padStart(8, '0');
+    }
+
+    function recordAudit({ action, targetName = '-', targetDiscordId = '-', status = 'OK', reason = '' }) {
+        const entry = {
+            id: 'AUD-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+            timestamp: new Date().toISOString(),
+            actorName: actorLabel(),
+            action, targetName, targetDiscordId, status, reason
+        };
+        entry.integrityHash = fnv1aHash(JSON.stringify(entry));
+        db.audits.unshift(entry);
+        if (db.audits.length > 300) db.audits.pop();
+        saveDB();
+        sbUpsert('audits', {
+            id: entry.id, timestamp: entry.timestamp, actor_name: entry.actorName,
+            action: entry.action, target_name: entry.targetName, target_discord_id: entry.targetDiscordId,
+            status: entry.status, reason: entry.reason, integrity_hash: entry.integrityHash
+        });
+        return entry;
+    }
+
+    function pushLog(tag, msg) {
+        const line = `[${new Date().toLocaleTimeString('ko-KR')}] [${tag}] ${msg}`;
+        db.logs.unshift(line);
+        if (db.logs.length > 200) db.logs.pop();
+        saveDB();
+        const el = document.getElementById('bot-console'); if (el) el.textContent = db.logs.join('\n');
+        const orgEl = document.getElementById('org-recent-logs'); if (orgEl) orgEl.textContent = db.logs.slice(0, 5).join('\n');
+    }
+
+    const toMemberRow = (m) => ({
+        id: String(m.id),
+        service_type: m.serviceType || '의경',
+        unit: m.unit || '289방범순찰대',
+        squad: m.squad || '제1소대',
+        sn: m.sn || '미지정',
+        admin_sn: m.adminSn || '',
+        rank: m.rank,
+        name: m.name,
+        discord_id: m.discordId || '000000000000000000',
+        status: m.status || '정상',
+        timeout_until: m.timeoutUntil || null,
+        assign_status: m.assignStatus || '정상편제',
+        sync_source: m.syncSource || 'discord',
+        note: m.note || '',
+        note_updated_by: m.noteUpdatedBy || null,
+        note_updated_at: m.noteUpdatedAt || null,
+        merit_points: Number(m.meritPoints) || 0,
+        demerit_points: Number(m.demeritPoints) || 0
+    });
+
+    const fromMemberRow = (r) => ({
+        id: String(r.id),
+        serviceType: r.service_type || '의경',
+        unit: r.unit === '1289방범순찰대' ? '289방범순찰대' : (r.unit || '289방범순찰대'),
+        squad: (r.squad === '선봉1소대' || r.squad === '1소대') ? '제1소대' : ((r.squad === '특공2소대' || r.squad === '2소대') ? '제2소대' : (r.squad === '3소대' ? '제3소대' : (r.squad || '제1소대'))),
+        sn: r.sn || '미지정',
+        adminSn: r.admin_sn || '',
+        rank: r.rank,
+        name: r.name,
+        discordId: r.discord_id || '000000000000000000',
+        status: r.status || '정상',
+        timeoutUntil: r.timeout_until || null,
+        assignStatus: r.assign_status || '정상편제',
+        syncSource: r.sync_source || 'discord',
+        note: r.note || '',
+        noteUpdatedBy: r.note_updated_by || null,
+        noteUpdatedAt: r.note_updated_at || null,
+        meritPoints: Number(r.merit_points) || 0,
+        demeritPoints: Number(r.demerit_points) || 0
+    });
+
+    function upsertById(list, item) {
+        const i = list.findIndex(x => String(x.id) === String(item.id));
+        if (i === -1) list.unshift(item); else list[i] = item;
+    }
+
+    async function sbUpsert(table, rows) {
+        if (!sb) return;
+        const { error } = await sb.from(table).upsert(Array.isArray(rows) ? rows : [rows], { onConflict: 'id' });
+        if (error) { setDbStatus('ERR', '#ff8080'); pushLog('SB_ERR', `${table}: ${error.message}`); }
+        else setDbStatus('CONNECTED', '#55FF55');
+    }
+
+    async function sbDelete(table, id) {
+        if (!sb || !id) return;
+        const { error } = await sb.from(table).delete().eq('id', String(id));
+        if (error) { setDbStatus('ERR', '#ff8080'); pushLog('SB_ERR', `${table} del: ${error.message}`); }
+        else setDbStatus('CONNECTED', '#55FF55');
+    }
+
+    async function loadFromSupabase() {
+        if (!sb) return setDbStatus('OFFLINE', '#ff8080');
+        setDbStatus('SYNCING', '#ffeb99');
+        const [mRes, lRes, dRes, aRes, dlRes, rpRes] = await Promise.all([
+            sb.from('members').select('*').order('created_at', { ascending: false }),
+            sb.from('leaves').select('*').order('created_at', { ascending: false }),
+            sb.from('discs').select('*').order('created_at', { ascending: false }),
+            sb.from('audits').select('*').order('timestamp', { ascending: false }).limit(300),
+            sb.from('daily_logs').select('*').order('log_date', { ascending: false }),
+            sb.from('reward_penalties').select('*').order('created_at', { ascending: false })
+        ]);
+        const errs = [mRes.error, lRes.error, dRes.error, aRes.error, dlRes.error, rpRes.error].filter(Boolean);
+        setDbStatus(errs.length ? 'PARTIAL/ERR' : 'CONNECTED', errs.length ? '#ffcc00' : '#55FF55');
+
+        if (!mRes.error && Array.isArray(mRes.data)) db.members = mRes.data.map(fromMemberRow);
+        if (!lRes.error && Array.isArray(lRes.data)) db.leaves = lRes.data.map(r => ({ id: String(r.id), memberId: String(r.member_id || ''), memberName: r.member_name, type: r.type, period: r.period, reason: r.reason, status: r.status || '대기' }));
+        if (!dRes.error && Array.isArray(dRes.data)) db.discs = dRes.data.map(r => ({ id: String(r.id), date: r.date || todayStr(), memberName: r.member_name, type: r.type, score: Number(r.score) || 0, reason: r.reason || '-', action: r.action || '-' }));
+        if (!aRes.error && Array.isArray(aRes.data)) db.audits = aRes.data.map(r => ({ id: String(r.id), timestamp: r.timestamp, actorName: r.actor_name, action: r.action, targetName: r.target_name, targetDiscordId: r.target_discord_id, status: r.status, reason: r.reason || '', integrityHash: r.integrity_hash }));
+        if (!dlRes.error && Array.isArray(dlRes.data)) db.dailyLogs = dlRes.data.map(r => ({ id: String(r.id), date: r.log_date, scope: r.scope, dutyOfficer: r.duty_officer, schedule: r.schedule_text, work: r.work_text, dispatch: r.dispatch_text }));
+        if (!rpRes.error && Array.isArray(rpRes.data)) db.actions = rpRes.data.map(r => ({ id: String(r.id), timestamp: r.created_at, memberId: String(r.member_id), memberName: r.member_name, discordId: r.discord_id || '', kind: r.kind, title: r.title, triggerPoints: Number(r.trigger_points) || 0, status: r.status, linkedRewardId: r.linked_reward_id || null, actorName: r.actor_name || 'SYSTEM', memo: r.memo || '' }));
+
+        saveDB();
+        renderAll();
+    }
+
+    function subscribeSupabaseRealtime() {
+        if (!sb) return setRtStatus('OFF', '#ff8080');
+        if (realtimeChannel) { try { sb.removeChannel(realtimeChannel); } catch (_) {} }
+        setRtStatus('CONNECTING', '#ffeb99');
+        const ch = sb.channel('police-net-combat-v32');
+        const map = {
+            members: { arr: 'members', fn: fromMemberRow },
+            leaves: { arr: 'leaves', fn: r => ({ id: String(r.id), memberId: String(r.member_id || ''), memberName: r.member_name, type: r.type, period: r.period, reason: r.reason, status: r.status || '대기' }) },
+            discs: { arr: 'discs', fn: r => ({ id: String(r.id), date: r.date || todayStr(), memberName: r.member_name, type: r.type, score: Number(r.score) || 0, reason: r.reason || '-', action: r.action || '-' }) },
+            audits: { arr: 'audits', fn: r => ({ id: String(r.id), timestamp: r.timestamp, actorName: r.actor_name, action: r.action, targetName: r.target_name, targetDiscordId: r.target_discord_id, status: r.status, reason: r.reason || '', integrityHash: r.integrity_hash }) },
+            daily_logs: { arr: 'dailyLogs', fn: r => ({ id: String(r.id), date: r.log_date, scope: r.scope, dutyOfficer: r.duty_officer, schedule: r.schedule_text, work: r.work_text, dispatch: r.dispatch_text }) },
+            reward_penalties: { arr: 'actions', fn: r => ({ id: String(r.id), timestamp: r.created_at, memberId: String(r.member_id), memberName: r.member_name, discordId: r.discord_id || '', kind: r.kind, title: r.title, triggerPoints: Number(r.trigger_points) || 0, status: r.status, linkedRewardId: r.linked_reward_id || null, actorName: r.actor_name || 'SYSTEM', memo: r.memo || '' }) }
+        };
+        for (const [table, cfg] of Object.entries(map)) {
+            ch.on('postgres_changes', { event: '*', schema: 'public', table }, (payload) => {
+                const list = db[cfg.arr];
+                if (payload.eventType === 'DELETE') {
+                    if (payload.old?.id) {
+                        db[cfg.arr] = list.filter(x => String(x.id) !== String(payload.old.id));
+                        if (table === 'members' && String(selectedId) === String(payload.old.id)) selectedId = null;
+                    } else { loadFromSupabase(); return; }
+                } else if (payload.new) {
+                    upsertById(list, cfg.fn(payload.new));
+                }
+                saveDB();
+                renderAll();
+            });
+        }
+        ch.subscribe(status => {
+            if (status === 'SUBSCRIBED') setRtStatus('LIVE', '#55FF55');
+            else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setRtStatus('ERR', '#ff8080');
+        });
+        realtimeChannel = ch;
+    }
+
+    async function syncFromBackendApi() {
+        if (!hasPortalAccess()) return showPortalAlert('warn', '권한 필요', '열람 전용 상태입니다. 먼저 디스코드 연동을 완료하세요.');
+        try {
+            showPortalAlert('warn', '동기화 중', '디스코드 서버 멤버를 백엔드에서 불러오는 중입니다...');
+            const res = await fetch(`${FIXED_BOT_CONFIG.apiBaseUrl}/api/discord/sync-members`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-actor-discord-id': db.auth.userId
+                },
+                body: JSON.stringify({ guildId: FIXED_BOT_CONFIG.guildId, requiredRoles: ['[ 의무경찰 ]', '[ 전투경찰 ]'], staffRoleName: '[ 경찰공무원 ]' })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+            await loadFromSupabase();
+            if (Array.isArray(data.warnings) && data.warnings.length) {
+                showPortalAlert('warn', '부분 완료', `${data.count}명 반영 / 경고 ${data.warnings.length}건: ${data.warnings[0]}`);
+            } else {
+                showPortalAlert('ok', '동기화 완료', `총 ${data.count}명이 자동분류되어 반영되었습니다.`);
+            }
+        } catch (err) {
+            recordAudit({ action: 'BACKEND_SYNC_ERR', status: 'ERR', reason: err.message });
+            showPortalAlert('error', '동기화 실패', err.message);
+        }
+    }
+
+    async function clearDiscordTimeoutOnExpire(member) {
+        if (!db.auth?.userId || !member?.discordId) return;
+        try {
+            const res = await fetch(`${FIXED_BOT_CONFIG.apiBaseUrl}/api/discord/timeout/clear`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-actor-discord-id': db.auth.userId
+                },
+                body: JSON.stringify({ guildId: FIXED_BOT_CONFIG.guildId, userId: member.discordId })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+            showPortalAlert('ok', '근신 해제', `${member.rank} ${member.name} 타임아웃이 해제되었습니다.`);
+        } catch (err) {
+            recordAudit({ action: 'TIMEOUT_CLEAR_ERR', targetName: member.name, targetDiscordId: member.discordId, status: 'ERR', reason: err.message });
+            showPortalAlert('error', '타임아웃 해제 실패', `${member.name}: ${err.message}`);
+        }
+    }
+
+    function openDiscordSyncModal() {
+        if (!hasPortalAccess()) return showPortalAlert('warn', '권한 필요', '열람 전용 상태입니다.');
+        document.getElementById('sync-modal').classList.add('open');
+    }
+    function closeDiscordSyncModal() { document.getElementById('sync-modal').classList.remove('open'); }
+
+    function runDiscordAutoClassify() {
+        if (!hasPortalAccess()) return showPortalAlert('warn', '권한 필요', '열람 전용 상태입니다.');
+        const lines = (document.getElementById('sync-raw-input').value || '').split('\n').map(s => s.trim()).filter(Boolean);
+        if (!lines.length) return showPortalAlert('warn', '입력 없음', '동기화할 디스코드 멤버 줄을 입력하세요.');
+
+        const rowsToSave = [];
+        let skippedCount = 0;
+        lines.forEach(line => {
+            const [discordId = '000000000000000000', name = '미상', rankRole = '이경', unitRole = '', cohortRole = ''] = line.split('|').map(x => x.trim());
+            const cls = classifyDiscordMember({ rankRole, unitRole, cohortRole });
+            if (cls.skip) {
+                skippedCount++;
+                return;
+            }
+            const existing = db.members.find(m => m.discordId === discordId);
+            const member = {
+                id: existing?.id || String(Date.now() + Math.random()).replace('.', ''),
+                discordId, name,
+                rank: cls.rank,
+                serviceType: cls.serviceType,
+                unit: cls.unit,
+                squad: cls.squad,
+                sn: cls.cohort,
+                adminSn: cls.adminCohort,
+                assignStatus: cls.assignStatus,
+                syncSource: 'discord',
+                status: existing?.status || '정상',
+                timeoutUntil: existing?.timeoutUntil || null,
+                note: existing?.note || '',
+                noteUpdatedBy: existing?.noteUpdatedBy || null,
+                noteUpdatedAt: existing?.noteUpdatedAt || null,
+                meritPoints: existing?.meritPoints || 0,
+                demeritPoints: existing?.demeritPoints || 0
+            };
+            upsertById(db.members, member);
+            rowsToSave.push(toMemberRow(member));
+        });
+
+        sbUpsert('members', rowsToSave);
+        recordAudit({ action: 'DISCORD_AUTO_SYNC', targetName: `${rowsToSave.length}명`, status: 'OK', reason: '836K (행정 877기) 수동 일괄 파싱' });
+        saveDB();
+        closeDiscordSyncModal();
+        renderAll();
+        showPortalAlert('ok', '동기화 완료', `${rowsToSave.length}명 반영 / 대상 외 ${skippedCount}명 제외 (특이사항 보호됨)`);
+    }
+
+    function addDailyLog() {
+        if (!hasPortalAccess()) return showPortalAlert('warn', '권한 필요', '열람 전용 상태입니다.');
+        const rec = {
+            id: 'DL-' + Date.now(),
+            date: document.getElementById('dl-date').value || todayStr(),
+            scope: document.getElementById('dl-scope').value,
+            dutyOfficer: actorLabel(),
+            schedule: document.getElementById('dl-schedule').value.trim() || '-',
+            work: document.getElementById('dl-work').value.trim() || '-',
+            dispatch: document.getElementById('dl-dispatch').value.trim() || '-'
+        };
+        db.dailyLogs.unshift(rec);
+        sbUpsert('daily_logs', { id: rec.id, log_date: rec.date, scope: rec.scope, duty_officer: rec.dutyOfficer, schedule_text: rec.schedule, work_text: rec.work, dispatch_text: rec.dispatch });
+        recordAudit({ action: 'DAILY_LOG_ADD', targetName: `${rec.date} ${rec.scope}`, status: 'OK' });
+        saveDB();
+        renderDailyLogs();
+    }
+
+    function deleteDailyLog(id) {
+        if (!hasPortalAccess()) return showPortalAlert('warn', '권한 필요', '열람 전용 상태입니다.');
+        db.dailyLogs = db.dailyLogs.filter(x => x.id !== id);
+        sbDelete('daily_logs', id);
+        saveDB();
+        renderDailyLogs();
+    }
+
+    function saveMemberNote(id) {
+        if (!hasPortalAccess()) return showPortalAlert('warn', '권한 필요', '열람 전용 상태입니다.');
+        const m = db.members.find(x => x.id === id);
+        if (!m) return;
+        const ta = document.getElementById('member-note-input');
+        m.note = ta ? ta.value : '';
+        m.noteUpdatedBy = actorLabel();
+        m.noteUpdatedAt = new Date().toISOString();
+        sbUpsert('members', toMemberRow(m));
+        recordAudit({ action: 'NOTE_UPDATE', targetName: `${m.rank} ${m.name}`, targetDiscordId: m.discordId, status: 'OK' });
+        saveDB();
+        renderDetail();
+        showPortalAlert('ok', '저장 완료', `${m.name} 대원 특이사항이 저장되었습니다.`);
+    }
+
+    async function setTimeoutPunishment(id, minutes) {
+        if (!hasPortalAccess()) return showPortalAlert('warn', '권한 필요', '열람 전용 상태입니다.');
+        const m = db.members.find(x => x.id === id);
+        if (!m) return;
+        const untilIso = new Date(Date.now() + minutes * 60 * 1000).toISOString();
+        m.status = '근신';
+        m.timeoutUntil = untilIso;
+        await sbUpsert('members', toMemberRow(m));
+        const auditId = 'AUD-' + Date.now().toString(36).toUpperCase();
+        const actionName = minutes === 10 ? 'punish10m' : (minutes === 30 ? 'punish30m' : (minutes === 1440 ? 'punish24' : 'punishCustom'));
+        try {
+            const res = await fetch(`${FIXED_BOT_CONFIG.apiBaseUrl}/api/discord/sync`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-actor-discord-id': db.auth.userId
+                },
+                body: JSON.stringify({
+                    guildId: FIXED_BOT_CONFIG.guildId,
+                    userId: m.discordId,
+                    action: actionName,
+                    timeoutMinutes: minutes,
+                    communicationDisabledUntil: untilIso,
+                    auditId,
+                    actorName: actorLabel(),
+                    targetName: `${m.rank} ${m.name}`
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+            recordAudit({ action: 'TIMEOUT_SET', targetName: `${m.rank} ${m.name}`, targetDiscordId: m.discordId, status: 'OK', reason: `${minutes}분 근신 (Discord 반영)` });
+            showPortalAlert('ok', '근신 적용', `${m.rank} ${m.name} (${minutes}분) 디스코드 타임아웃 반영 완료`);
+        } catch (err) {
+            recordAudit({ action: 'TIMEOUT_SET_ERR', targetName: `${m.rank} ${m.name}`, targetDiscordId: m.discordId, status: 'ERR', reason: err.message });
+            showPortalAlert('error', '디스코드 타임아웃 실패', err.message);
+        }
+        saveDB();
+        renderAll();
+    }
+
+    function formatRemaining(iso) {
+        if (!iso) return '-';
+        const diff = new Date(iso).getTime() - Date.now();
+        if (diff <= 0) return '00:00';
+        const totalSec = Math.floor(diff / 1000);
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        return h > 0 ? `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}` : `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+
+    setInterval(() => {
+        let changed = false;
+        const now = Date.now();
+        db.members.forEach(m => {
+            if (m.status === '근신' && m.timeoutUntil && new Date(m.timeoutUntil).getTime() <= now) {
+                m.status = '정상';
+                m.timeoutUntil = null;
+                changed = true;
+                sbUpsert('members', toMemberRow(m));
+                recordAudit({ action: 'AUTO_RESTORE', targetName: `${m.rank} ${m.name}`, targetDiscordId: m.discordId, status: 'OK', reason: '근신 타이머 00:00 만료 자동 복귀' });
+                clearDiscordTimeoutOnExpire(m);
+            }
+        });
+        if (changed) { saveDB(); renderAll(); }
+        else if (document.getElementById('tab-roster')?.classList.contains('is-active')) { renderRoster(); }
+    }, 1000);
+
+    function pushActionRecord(rec) {
+        const item = {
+            id: 'ACT-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+            timestamp: new Date().toISOString(),
+            actorName: 'SYSTEM',
+            linkedRewardId: null,
+            memo: '',
+            ...rec
+        };
+        db.actions.unshift(item);
+        sbUpsert('reward_penalties', {
+            id: item.id, created_at: item.timestamp, member_id: item.memberId, member_name: item.memberName,
+            discord_id: item.discordId, kind: item.kind, title: item.title, trigger_points: item.triggerPoints,
+            status: item.status, linked_reward_id: item.linkedRewardId, actor_name: item.actorName, memo: item.memo
+        });
+        return item;
+    }
+
+    function addDisciplineRecord() {
+        if (!hasPortalAccess()) return showPortalAlert('warn', '권한 필요', '열람 전용 상태입니다.');
+        const m = db.members.find(x => x.id === document.getElementById('d-member').value);
+        if (!m) return;
+        const type = document.getElementById('d-type').value;
+        const pts = Math.max(1, Number(document.getElementById('d-score').value) || 0);
+        const reason = document.getElementById('d-reason').value.trim() || '-';
+        const actionNote = document.getElementById('d-action').value.trim() || '-';
+
+        const disc = { id: 'D-' + Date.now(), date: todayStr(), memberName: `${m.rank} ${m.name}`, type, score: type === '상점' ? pts : -pts, reason, action: actionNote };
+        db.discs.unshift(disc);
+        sbUpsert('discs', { id: disc.id, date: disc.date, member_name: disc.memberName, type: disc.type, score: disc.score, reason: disc.reason, action: disc.action });
+
+        if (type === '상점') {
+            const prevMerit = m.meritPoints || 0;
+            m.meritPoints = prevMerit + pts;
+            const prevCycle = Math.floor(prevMerit / 10);
+            const nextCycle = Math.floor(m.meritPoints / 10);
+            for (let c = prevCycle + 1; c <= nextCycle; c++) {
+                const mod = c % 3;
+                const rewardTitle = mod === 1 ? '특별외출 지급' : (mod === 2 ? '특별외박 지급' : '포상휴가(1박2일) 지급');
+                pushActionRecord({ memberId: m.id, memberName: `${m.rank} ${m.name}`, discordId: m.discordId, kind: 'REWARD', title: rewardTitle, triggerPoints: c * 10, status: '유효' });
+            }
+        } else {
+            const prevDemerit = m.demeritPoints || 0;
+            m.demeritPoints = prevDemerit + pts;
+            const rules = [
+                { threshold: 5, title: '외출 제한', cancelReward: '특별외출 지급' },
+                { threshold: 10, title: '외박 제한', cancelReward: '특별외박 지급' },
+                { threshold: 15, title: '휴가 제한', cancelReward: '포상휴가(1박2일) 지급' },
+                { threshold: 20, title: '소대장 면담', holdAll: true },
+                { threshold: 25, title: '중대장 면담', holdAll: true },
+                { threshold: 30, title: '경비과장 면담', holdAll: true },
+                { threshold: 35, title: '기율교육대 입소', holdAll: true }
+            ];
+            rules.forEach(r => {
+                if (prevDemerit < r.threshold && m.demeritPoints >= r.threshold) {
+                    pushActionRecord({ memberId: m.id, memberName: `${m.rank} ${m.name}`, discordId: m.discordId, kind: 'PENALTY', title: r.title, triggerPoints: r.threshold, status: '유효' });
+                    if (r.cancelReward) {
+                        const target = db.actions.find(a => a.memberId === m.id && a.kind === 'REWARD' && a.title === r.cancelReward && a.status === '유효');
+                        if (target) {
+                            target.status = '취소됨(상쇄)';
+                            target.memo = `${r.title} 발동 상쇄`;
+                            sbUpsert('reward_penalties', { id: target.id, status: target.status, memo: target.memo });
+                            pushActionRecord({ memberId: m.id, memberName: `${m.rank} ${m.name}`, discordId: m.discordId, kind: 'REWARD', title: `${r.cancelReward.replace(' 지급','')} 취소`, triggerPoints: r.threshold, status: '취소됨(상쇄)', linkedRewardId: target.id, memo: r.title });
+                        }
+                    }
+                    if (r.holdAll) {
+                        db.actions.filter(a => a.memberId === m.id && a.kind === 'REWARD' && a.status === '유효').forEach(rw => {
+                            rw.status = '보류(상위제재)';
+                            rw.memo = `${r.title} 발동`;
+                            sbUpsert('reward_penalties', { id: rw.id, status: rw.status, memo: rw.memo });
+                            pushActionRecord({ memberId: m.id, memberName: `${m.rank} ${m.name}`, discordId: m.discordId, kind: 'REWARD', title: `${rw.title.replace(' 지급','')} 보류`, triggerPoints: r.threshold, status: '보류(상위제재)', linkedRewardId: rw.id, memo: r.title });
+                        });
+                    }
+                }
+            });
+        }
+
+        sbUpsert('members', toMemberRow(m));
+        recordAudit({ action: `DISC_${type}`, targetName: `${m.rank} ${m.name}`, targetDiscordId: m.discordId, status: 'OK', reason: `${pts}점` });
+        saveDB();
+        renderAll();
+    }
+
+    function reinstateReward(actionId) {
+        if (!hasPortalAccess()) return showPortalAlert('warn', '권한 필요', '열람 전용 상태입니다.');
+        const rec = db.actions.find(a => a.id === actionId);
+        if (!rec) return;
+        rec.status = '복권됨';
+        rec.actorName = actorLabel();
+        sbUpsert('reward_penalties', { id: rec.id, status: rec.status, actor_name: rec.actorName });
+
+        if (rec.linkedRewardId) {
+            const orig = db.actions.find(a => a.id === rec.linkedRewardId);
+            if (orig) {
+                orig.status = '유효';
+                orig.actorName = actorLabel();
+                sbUpsert('reward_penalties', { id: orig.id, status: orig.status, actor_name: orig.actorName });
+            }
+        }
+        pushActionRecord({
+            memberId: rec.memberId,
+            memberName: rec.memberName,
+            discordId: rec.discordId,
+            kind: 'RESTORE',
+            title: `${rec.title.replace(/ 보류| 취소/g,'')} 수동 복권`,
+            triggerPoints: rec.triggerPoints,
+            status: '복권됨',
+            linkedRewardId: rec.linkedRewardId || rec.id,
+            actorName: actorLabel(),
+            memo: '수동 재지급(복권)'
+        });
+        recordAudit({ action: 'REWARD_REINSTATE', targetName: rec.memberName, targetDiscordId: rec.discordId, status: 'OK', reason: rec.title });
+        saveDB();
+        renderActions();
+    }
+
+    function addLeaveRecord() {
+        if (!hasPortalAccess()) return showPortalAlert('warn', '권한 필요', '열람 전용 상태입니다.');
+        const m = db.members.find(x => x.id === document.getElementById('l-member').value);
+        if (!m) return;
+        const rec = { id: 'L-' + Date.now().toString().slice(-5), memberId: m.id, memberName: `${m.rank} ${m.name}`, type: document.getElementById('l-type').value, period: document.getElementById('l-period').value || '1박2일', reason: document.getElementById('l-reason').value || '-', status: '대기' };
+        db.leaves.unshift(rec);
+        sbUpsert('leaves', { id: rec.id, member_id: rec.memberId, member_name: rec.memberName, type: rec.type, period: rec.period, reason: rec.reason, status: rec.status });
+        saveDB(); renderLeave();
+    }
+
+    function decideLeave(idx, status) {
+        if (!hasPortalAccess()) return showPortalAlert('warn', '권한 필요', '열람 전용 상태입니다.');
+        const l = db.leaves[idx]; if (!l) return;
+        l.status = status;
+        sbUpsert('leaves', { id: l.id, member_id: l.memberId, member_name: l.memberName, type: l.type, period: l.period, reason: l.reason, status: l.status });
+        saveDB(); renderLeave();
+    }
+
+    function openRosterSubTab(sub, squad = '') {
+        activeRosterSub = sub === '1289방범순찰대' ? '289방범순찰대' : sub;
+        document.querySelectorAll('#roster-sub-tabs .sub-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.sub === activeRosterSub));
+        if (squad) document.getElementById('f-squad').value = squad;
+        else document.getElementById('f-squad').value = '';
+        switchTab('roster');
+    }
+
+    function setOrgMode(mode) {
+        document.getElementById('org-eu').style.display = (mode === 'all' || mode === '의경') ? '' : 'none';
+        document.getElementById('org-jk').style.display = (mode === 'all' || mode === '전경') ? '' : 'none';
+        document.getElementById('org-div').style.display = mode === 'all' ? '' : 'none';
+    }
+
+    function renderDailyLogs() {
+        const dis = hasPortalAccess() ? '' : 'disabled';
+        document.getElementById('daily-tbody').innerHTML = db.dailyLogs.length ? db.dailyLogs.map(d => `
+            <tr><td>${escapeHtml(d.date)}</td><td>${escapeHtml(d.scope)}</td><td>${escapeHtml(d.dutyOfficer)}</td><td>${escapeHtml(d.schedule)}</td><td>${escapeHtml(d.work)}</td><td>${escapeHtml(d.dispatch)}</td>
+            <td><button type="button" class="p-btn p-btn-red" ${dis} onclick="deleteDailyLog('${escapeHtml(d.id)}')">삭제</button></td></tr>
+        `).join('') : '<tr><td colspan="7" style="color:#777;">등록된 일일경력이 없습니다.</td></tr>';
+    }
+
+    function renderRoster() {
+        const squad = document.getElementById('f-squad')?.value || '';
+        const rank = document.getElementById('f-rank')?.value || '';
+        const q = (document.getElementById('f-search')?.value || '').trim().toLowerCase();
+        const list = db.members.filter(m => {
+            if (activeRosterSub === '미편제 대원 현황') {
+                if (m.unit !== '미편제' && m.assignStatus === '정상편제') return false;
+            } else if (m.unit !== activeRosterSub) return false;
+            if (squad && m.squad !== squad) return false;
+            if (rank && m.rank !== rank) return false;
+            if (q && !`${m.sn} ${m.adminSn} ${m.name} ${m.discordId}`.toLowerCase().includes(q)) return false;
+            return true;
+        });
+        document.getElementById('roster-tbody').innerHTML = list.length ? list.map(m => `
+            <tr class="${m.id === selectedId ? 'selected-row' : ''}" onclick="selectMember('${escapeHtml(m.id)}')">
+                <td><span class="${m.serviceType === '전경' ? 'badge-jk' : 'badge-eu'}">${escapeHtml(m.serviceType)}</span></td>
+                <td>${escapeHtml(m.unit)}</td>
+                <td>${escapeHtml(m.squad)}</td>
+                <td>${escapeHtml(m.sn)}${m.adminSn ? ` (행정 ${escapeHtml(m.adminSn)})` : ''}</td>
+                <td>${escapeHtml(m.rank)}</td>
+                <td>${escapeHtml(m.name)}</td>
+                <td>+${m.meritPoints || 0} / -${m.demeritPoints || 0}</td>
+                <td class="${m.status === '근신' ? 'st-punish' : 'st-normal'}">${escapeHtml(m.status)}</td>
+                <td style="font-family:monospace;">${m.status === '근신' ? formatRemaining(m.timeoutUntil) : '-'}</td>
+            </tr>
+        `).join('') : '<tr><td colspan="9" style="color:#777;">해당 탭에 표시할 대원이 없습니다.</td></tr>';
+    }
+
+    function selectMember(id) { selectedId = id; renderRoster(); renderDetail(); }
+
+    function renderDetail() {
+        const m = db.members.find(x => x.id === selectedId);
+        const titleEl = document.getElementById('detail-title');
+        const bodyEl = document.getElementById('detail-body');
+        if (!m) { titleEl.textContent = '대원 인사기록카드'; bodyEl.innerHTML = '대원을 선택하세요.'; return; }
+        const canEdit = hasPortalAccess();
+        titleEl.textContent = `[인사기록카드] ${m.serviceType} · ${m.unit} ${m.squad} — ${m.rank} ${m.name} (${m.sn}${m.adminSn ? `/행정 ${m.adminSn}` : ''})`;
+        const noteSection = canEdit ? `
+            <div style="margin-top:8px;">
+                <b>특이사항 (동기화 보호 · 최종 수정: ${escapeHtml(m.noteUpdatedBy || '-')} / ${escapeHtml((m.noteUpdatedAt || '').slice(0,16).replace('T',' '))})</b>
+                <textarea id="member-note-input" class="p-textarea" style="margin-top:4px;">${escapeHtml(m.note || '')}</textarea>
+                <div class="action-btn-group">
+                    <button type="button" class="p-btn p-btn-blue" onclick="saveMemberNote('${escapeHtml(m.id)}')">특이사항 저장</button>
+                    <button type="button" class="p-btn p-btn-red" onclick="setTimeoutPunishment('${escapeHtml(m.id)}', 10)">근신 10분</button>
+                    <button type="button" class="p-btn p-btn-red" onclick="setTimeoutPunishment('${escapeHtml(m.id)}', 30)">근신 30분</button>
+                    <button type="button" class="p-btn p-btn-red" onclick="setTimeoutPunishment('${escapeHtml(m.id)}', 1440)">근신 24시간</button>
+                    <button type="button" class="p-btn p-btn-green" onclick="restoreMemberTimeout('${escapeHtml(m.id)}')">근신 해제/복귀</button>
+                </div>
+            </div>
+        ` : `<div style="margin-top:8px; color:#777;"><b>특이사항:</b> 이용 권한 보유자만 열람·수정할 수 있습니다.</div>`;
+        bodyEl.innerHTML = `<div>Discord ID: <code>${escapeHtml(m.discordId)}</code> | 상점: <b>+${m.meritPoints||0}</b> | 벌점: <b>-${m.demeritPoints||0}</b> | 편제: <b>${escapeHtml(m.assignStatus)}</b></div>${noteSection}`;
+    }
+
+    function renderLeave() {
+        const dis = hasPortalAccess() ? '' : 'disabled';
+        document.getElementById('leave-tbody').innerHTML = db.leaves.length ? db.leaves.map((l, i) => `
+            <tr><td>${escapeHtml(l.id)}</td><td>${escapeHtml(l.memberName)}</td><td>${escapeHtml(l.type)}</td><td>${escapeHtml(l.period)}</td><td>${escapeHtml(l.reason)}</td><td><b>${escapeHtml(l.status)}</b></td>
+            <td>
+                ${l.status === '대기' ? `<button type="button" class="p-btn p-btn-green" ${dis} onclick="decideLeave(${i},'승인')">승인</button><button type="button" class="p-btn p-btn-red" ${dis} onclick="decideLeave(${i},'반려')">반려</button>` : ''}
+            </td></tr>
+        `).join('') : '<tr><td colspan="7" style="color:#777;">신청 내역이 없습니다.</td></tr>';
+    }
+
+    function renderDisc() {
+        document.getElementById('disc-tbody').innerHTML = db.discs.length ? db.discs.map(d => `
+            <tr><td>${escapeHtml(d.date)}</td><td>${escapeHtml(d.memberName)}</td><td>${escapeHtml(d.type)}</td><td>${d.score >= 0 ? '+' : ''}${d.score}</td><td>${escapeHtml(d.reason)}</td><td>${escapeHtml(d.action)}</td></tr>
+        `).join('') : '<tr><td colspan="6" style="color:#777;">기록이 없습니다.</td></tr>';
+    }
+
+    function renderActions() {
+        const dis = hasPortalAccess() ? '' : 'disabled';
+        document.getElementById('actions-tbody').innerHTML = db.actions.length ? db.actions.map(a => {
+            const badge = a.status.includes('보류') ? 'badge-hold' : (a.status.includes('취소') ? 'badge-cancel' : 'badge-ok');
+            const canReinstate = (a.status.includes('보류') || a.status.includes('취소')) && a.kind === 'REWARD';
+            return `<tr>
+                <td>${escapeHtml((a.timestamp||'').slice(0,16).replace('T',' '))}</td>
+                <td>${escapeHtml(a.memberName)}</td>
+                <td>${escapeHtml(a.kind)}</td>
+                <td><b>${escapeHtml(a.title)}</b></td>
+                <td>${a.triggerPoints}</td>
+                <td><span class="${badge}">${escapeHtml(a.status)}</span></td>
+                <td>${escapeHtml(a.actorName || 'SYSTEM')}</td>
+                <td>${canReinstate ? `<button type="button" class="p-btn p-btn-amber" ${dis} onclick="reinstateReward('${escapeHtml(a.id)}')">재지급(복권)</button>` : '-'}</td>
+            </tr>`;
+        }).join('') : '<tr><td colspan="8" style="color:#777;">자동조치 기록이 없습니다.</td></tr>';
+    }
+
+    function renderAudit() {
+        document.getElementById('audit-tbody').innerHTML = db.audits.slice(0, 80).map(a => `
+            <tr><td>${escapeHtml((a.timestamp||'').slice(11,19))}</td><td>${escapeHtml(a.actorName)}</td><td>${escapeHtml(a.action)}</td><td>${escapeHtml(a.targetName)}</td><td>${escapeHtml(a.status)}</td><td>${escapeHtml(a.reason || '-')}</td><td style="font-family:monospace;">${escapeHtml(a.integrityHash)}</td></tr>
+        `).join('');
+    }
+
+    function renderSelects() {
+        const opts = db.members.length
+            ? db.members.map(m => `<option value="${escapeHtml(m.id)}">[${escapeHtml(m.unit)}] ${escapeHtml(m.rank)} ${escapeHtml(m.name)}</option>`).join('')
+            : '<option value="">대원 없음</option>';
+        for (const id of ['l-member', 'd-member']) { const el = document.getElementById(id); if (el) el.innerHTML = opts; }
+    }
+
+    function renderStats() {
+        const list = db.members;
+        const eu = list.filter(m => m.unit === '289방범순찰대');
+        const jk = list.filter(m => m.unit === '112타격대');
+        const gb = list.filter(m => m.unit === '중기서 경비과');
+        const un = list.filter(m => m.unit === '미편제' || m.assignStatus !== '정상편제');
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        set('st-total', list.length); set('st-eu', eu.length); set('st-jk', jk.length); set('st-un', un.length);
+        set('mini-total', `${list.length}명`); set('mini-eu', `${eu.length}명`); set('mini-jk', `${jk.length}명`); set('mini-un', `${un.length}명`);
+        set('org-cnt-eu', `${eu.length}명`); set('org-cnt-jk', `${jk.length}명`); set('org-cnt-gb', `${gb.length}명 (상급지휘권자)`);
+        const sq = (unit, s) => list.filter(m => m.unit === unit && m.squad === s).length;
+        set('org-cnt-eu-1', `${sq('289방범순찰대','제1소대')}명`); set('org-cnt-eu-2', `${sq('289방범순찰대','제2소대')}명`);
+        set('org-cnt-eu-3', `${sq('289방범순찰대','제3소대')}명`); set('org-cnt-eu-hq', `${sq('289방범순찰대','본부소대')}명`);
+        set('org-cnt-jk-1', `${sq('112타격대','1분대')}명`); set('org-cnt-jk-2', `${sq('112타격대','2분대')}명`); set('org-cnt-jk-3', `${sq('112타격대','3분대')}명`);
+        document.getElementById('stats-rank-tbody').innerHTML = RANKS.map(r => {
+            const e = eu.filter(m => m.rank === r).length;
+            const j = jk.filter(m => m.rank === r).length;
+            const g = gb.filter(m => m.rank === r).length;
+            return `<tr><td><b>${r}</b></td><td>${e}</td><td>${j}</td><td>${g}</td><td><b>${e+j+g}</b></td></tr>`;
+        }).join('');
+    }
+
+    function applyAuthUI() {
+        const ok = hasPortalAccess();
+        const pill = document.getElementById('hdr-auth-pill');
+        if (pill) { pill.textContent = ok ? `인증됨: ${db.auth.username}` : '열람 전용 (미연동)'; pill.classList.toggle('ok', ok); }
+        document.getElementById('notice-auth-state').textContent = ok ? '현재 모드: 이용 권한 인증 완료' : '현재 모드: 열람 전용';
+        document.getElementById('side-auth-user').textContent = db.auth.linked ? db.auth.username : '미연동';
+        document.getElementById('side-auth-role').textContent = ok ? '이용 권한 보유' : '열람 전용';
+        document.querySelectorAll('[data-rbac-write]').forEach(el => { el.disabled = !ok; });
+    }
+
+    function switchTab(tabId) {
+        const target = VALID_TABS.includes(tabId) ? tabId : 'org';
+        document.querySelectorAll('#top-tabs-nav .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === target));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('is-active', p.id === `tab-${target}`));
+        renderAll();
+    }
+
+    async function signInWithDiscordOAuth() {
+        if (!sb) {
+            showPortalAlert('error', 'Supabase 오류', 'Supabase 클라이언트가 초기화되지 않았습니다.');
+            return;
+        }
+        const { error } = await sb.auth.signInWithOAuth({
+            provider: 'discord',
+            options: { redirectTo: location.origin + location.pathname }
+        });
+        if (error) showPortalAlert('error', '로그인 실패', error.message);
+    }
+
+    async function disconnectDiscordAuth() {
+        if (sb) {
+            try { await sb.auth.signOut(); } catch (_) {}
+        }
+        db.auth = { linked: false, hasAccess: false, userId: '', username: '' };
+        saveDB();
+        applyAuthUI();
+    }
+
+    async function verifyAndApplyDiscordAuth(session) {
+        const user = session?.user;
+        if (!user) {
+            db.auth = { linked: false, hasAccess: false, userId: '', username: '' };
+            saveDB();
+            applyAuthUI();
+            return;
+        }
+
+        const meta = user.user_metadata || {};
+        const discordIdentity = (user.identities || []).find(i => i.provider === 'discord');
+        const userId = String(
+            meta.provider_id || meta.sub || discordIdentity?.identity_data?.provider_id || discordIdentity?.id || ''
+        ).trim();
+        const fallbackName = meta.full_name || meta.name || meta.user_name || userId || 'Discord사용자';
+
+        if (!userId) {
+            showPortalAlert('error', '인증 오류', 'Discord ID를 확인할 수 없습니다. Supabase Discord Provider 설정을 확인하세요.');
+            return;
+        }
+
+        try {
+            const res = await fetch(`${FIXED_BOT_CONFIG.apiBaseUrl}/api/discord/auth/verify`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    guildId: FIXED_BOT_CONFIG.guildId,
+                    userId,
+                    requiredRoleName: FIXED_BOT_CONFIG.accessRoleName
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) {
+                throw new Error(data.error || `HTTP ${res.status}`);
+            }
+
+            db.auth = {
+                linked: true,
+                hasAccess: Boolean(data.hasAccess),
+                userId,
+                username: data.username || fallbackName
+            };
+            saveDB();
+            applyAuthUI();
+
+            if (data.hasAccess) {
+                showPortalAlert('ok', '권한 인증 완료', `${db.auth.username} (${FIXED_BOT_CONFIG.accessRoleName})`);
+            } else {
+                showPortalAlert('warn', '권한 없음', data.error || '필수 역할이 없어 열람 전용으로 전환됩니다.');
+            }
+        } catch (err) {
+            db.auth = { linked: true, hasAccess: false, userId, username: fallbackName };
+            saveDB();
+            applyAuthUI();
+            showPortalAlert('error', '권한 검증 실패', err.message);
+        }
+    }
+
+    async function initDiscordAuthSession() {
+        if (!sb) {
+            showPortalAlert('error', 'Supabase 오류', 'Supabase 클라이언트가 초기화되지 않았습니다.');
+            return;
+        }
+        const { data, error } = await sb.auth.getSession();
+        if (error) {
+            showPortalAlert('error', '세션 조회 실패', error.message);
+            return;
+        }
+        await verifyAndApplyDiscordAuth(data.session);
+
+        sb.auth.onAuthStateChange(async (event, session) => {
+            if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'SIGNED_OUT') {
+                await verifyAndApplyDiscordAuth(session);
+            }
+        });
+    }
+
+    async function testBotHealth() {
+        try {
+            const r = await fetch(`${FIXED_BOT_CONFIG.apiBaseUrl}/api/discord/health`);
+            const d = await r.json().catch(() => ({}));
+            if (r.ok && d.ok) showPortalAlert('ok', '봇 연결 정상', `상태: ${d.status} / DB: ${d.supabaseConnected ? 'CONNECTED' : '미연결'}`);
+            else showPortalAlert('error', '봇 연결 오류', d.error || `HTTP ${r.status}`);
+        } catch (e) { showPortalAlert('error', '연결 실패', e.message); }
+    }
+
+    function renderAll() {
+        applyAuthUI(); renderSelects(); renderDailyLogs(); renderRoster(); renderDetail();
+        renderLeave(); renderDisc(); renderActions(); renderAudit(); renderStats();
+        const el = document.getElementById('bot-console'); if (el) el.textContent = db.logs.join('\n');
+        const orgEl = document.getElementById('org-recent-logs'); if (orgEl) orgEl.textContent = db.logs.slice(0, 5).join('\n');
+    }
+
+    document.addEventListener('click', (e) => {
+        const tabBtn = e.target.closest('#top-tabs-nav .tab-btn[data-tab]');
+        if (tabBtn) { e.preventDefault(); switchTab(tabBtn.dataset.tab); return; }
+        const subBtn = e.target.closest('#roster-sub-tabs .sub-tab-btn[data-sub]');
+        if (subBtn) { openRosterSubTab(subBtn.dataset.sub); }
+    });
+
+    async function restoreMemberTimeout(id) {
+        if (!hasPortalAccess()) return showPortalAlert('warn', '권한 필요', '열람 전용 상태입니다.');
+        const m = db.members.find(x => x.id === id);
+        if (!m) return;
+        m.status = '정상';
+        m.timeoutUntil = null;
+        await sbUpsert('members', toMemberRow(m));
+        try {
+            const res = await fetch(`${FIXED_BOT_CONFIG.apiBaseUrl}/api/discord/sync`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-actor-discord-id': db.auth.userId
+                },
+                body: JSON.stringify({
+                    guildId: FIXED_BOT_CONFIG.guildId,
+                    userId: m.discordId,
+                    action: 'restore',
+                    timeoutMinutes: 0,
+                    communicationDisabledUntil: null,
+                    actorName: actorLabel(),
+                    targetName: `${m.rank} ${m.name}`
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+            recordAudit({ action: 'TIMEOUT_RESTORE', targetName: `${m.rank} ${m.name}`, targetDiscordId: m.discordId, status: 'OK', reason: '수동 복귀' });
+            showPortalAlert('ok', '복귀 완료', `${m.rank} ${m.name} 근신이 해제되었습니다.`);
+        } catch (err) {
+            recordAudit({ action: 'TIMEOUT_RESTORE_ERR', targetName: `${m.rank} ${m.name}`, targetDiscordId: m.discordId, status: 'ERR', reason: err.message });
+            showPortalAlert('error', '복귀 실패', err.message);
+        }
+        saveDB();
+        renderAll();
+    }
+
+    // ===== 사이트 복사 및 저장 방지 =====
+    document.addEventListener('contextmenu', (e) => {
+        const tag = (e.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea') return;
+        e.preventDefault();
+    });
+    document.addEventListener('selectstart', (e) => {
+        const tag = (e.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea') return;
+        e.preventDefault();
+    });
+    document.addEventListener('copy', (e) => {
+        const tag = (e.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea') return;
+        e.preventDefault();
+    });
+    document.addEventListener('keydown', (e) => {
+        const key = (e.key || '').toLowerCase();
+        const isCtrlOrCmd = e.ctrlKey || e.metaKey;
+        if (
+            e.key === 'F12' ||
+            (isCtrlOrCmd && (key === 's' || key === 'u' || key === 'p')) ||
+            (isCtrlOrCmd && e.shiftKey && (key === 'i' || key === 'j' || key === 'c'))
+        ) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof showPortalAlert === 'function') {
+                showPortalAlert('warn', '보안 안내', '페이지 저장 및 소스 열람 단축키는 제한되어 있습니다.');
+            }
+            return false;
+        }
+    });
+
+    window.addEventListener('load', async () => {
+        const dlDate = document.getElementById('dl-date');
+        if (dlDate && !dlDate.value) dlDate.value = todayStr();
+        renderAll();
+        await initDiscordAuthSession();
+        await loadFromSupabase();
+        subscribeSupabaseRealtime();
+    });
+    </script>
+</body>
+</html>
